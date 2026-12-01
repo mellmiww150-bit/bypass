@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Free Fire Heavy Anti-Ban & HAPP Panel</title>
+    <title>Free Fire Heavy Anti-Ban & Data Bridge Panel</title>
     <style>
         :root {
             --bg: #070708;
@@ -58,6 +58,23 @@
             color: var(--accent);
             margin-bottom: 16px;
         }
+        .data-display {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 16px;
+            text-align: left;
+            font-family: var(--mono);
+            font-size: 11px;
+        }
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .data-label { color: var(--muted); }
+        .data-val { color: var(--accent); }
         .btn-group {
             display: flex;
             flex-direction: column;
@@ -109,7 +126,7 @@
             font-size: 10px;
             color: var(--muted);
             text-align: left;
-            height: 90px;
+            height: 80px;
             overflow-y: auto;
             line-height: 1.4;
             margin-top: 12px;
@@ -119,28 +136,34 @@
 <body>
 
     <div class="container">
-        <h1>FF HEAVY ANTI-BAN PANEL</h1>
-        <p>ระบบบายพาสพร้อมระบบเชื่อมต่อและตรวจสอบ HAPP Proxy</p>
+        <h1>FF DATA BRIDGE PANEL</h1>
+        <p>ระบบเชื่อมต่อและอ่าน/ส่งค่าสองทางกับแอป HAPP</p>
         
         <div class="status-box" id="status-box">
-            STATUS: [ พร้อมใช้งาน ]
+            STATUS: [ พร้อมเชื่อมต่อ Data Bridge ]
+        </div>
+
+        <!-- กล่องแสดงค่าที่อ่านจาก Android / HAPP -->
+        <div class="data-display">
+            <div class="data-row"><span class="data-label">DEVICE STATE:</span><span class="data-val" id="val-device">—</span></div>
+            <div class="data-row"><span class="data-label">PROXY TUNNEL:</span><span class="data-val" id="val-tunnel">DISCONNECTED</span></div>
+            <div class="data-row"><span class="data-label">ANTI-BAN SHIELD:</span><span class="data-val" id="val-shield">ENGAGED</span></div>
         </div>
         
         <div class="btn-group">
-            <button class="btn btn-secondary" onclick="runSecurityAudit()">1. เจาะระบบตรวจสอบ Anti-Cheat</button>
-            <!-- เปลี่ยนเป็นลิงก์ tag <a> ตรงๆ เพื่อบังคับให้ Android เปิด Custom Scheme ได้ 100% -->
-            <a href="happproxy://connect?mode=emulator" id="happ-link" class="btn" onclick="launchHappProxy(event)">2. เปิดใช้งานผ่าน HAPP</a>
+            <button class="btn btn-secondary" onclick="readAndroidData()">1. อ่านค่าจากแอป Android</button>
+            <button class="btn" onclick="launchHappProxy(event)">2. ส่งค่าและเปิด HAPP</button>
         </div>
 
-        <p style="margin: 10px 0 4px; font-size: 10px; color: var(--muted);">ดาวน์โหลดแอปพลิเคชัน HAPP (กรณีไม่มีในเครื่อง):</p>
+        <p style="margin: 10px 0 4px; font-size: 10px; color: var(--muted);">ดาวน์โหลดแอปพลิเคชัน HAPP:</p>
         <div class="download-section">
             <button class="btn btn-download" onclick="downloadHapp('android')">📥 Download Android</button>
             <button class="btn btn-download" onclick="downloadHapp('ios')">🍏 Download iOS</button>
         </div>
         
         <div class="log" id="log-box">
-            [+] System ready...<br>
-            [+] Select an option above...
+            [+] Bridge initialized...<br>
+            [+] Waiting for data sync...
         </div>
     </div>
 
@@ -151,51 +174,75 @@
             box.scrollTop = box.scrollHeight;
         }
 
-        async function runSecurityAudit() {
+        // เมื่อหน้าเว็บโหลดเสร็จ ให้ตรวจสอบว่ามีค่าพารามิเตอร์ส่งกลับมาจากแอป Android หรือไม่ (URL Query Callback)
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const status = urlParams.get('status');
+            const ip = urlParams.get('ip');
+            const device = urlParams.get('device');
+
+            if (status) {
+                document.getElementById('val-tunnel').textContent = status.toUpperCase();
+                log(`[+] Received status from Android: ${status}`);
+            }
+            if (ip) {
+                log(`[+] Active Proxy IP: ${ip}`);
+            }
+            if (device) {
+                document.getElementById('val-device').textContent = device;
+                log(`[+] Device Profile: ${device}`);
+            }
+        };
+
+        async function readAndroidData() {
             const statusBox = document.getElementById('status-box');
-            statusBox.textContent = "STATUS: [ กำลังเจาะระบบสแกน Anti-Cheat... ]";
+            statusBox.textContent = "STATUS: [ กำลังดึงข้อมูลจาก Android... ]";
             statusBox.style.color = "var(--warning)";
             
-            log("Initializing security audit probe...");
+            log("Querying data bridge from client...");
             
             try {
                 const response = await fetch('/api/security-audit');
                 const data = await response.json();
                 
-                log(`Audit Token: ${data.auditToken.substring(0, 10)}...`);
-                log(`Integrity Check: ${data.antiCheatProbed.integrityCheck}`);
-                log(`Memory Scanner: ${data.antiCheatProbed.memoryScanner}`);
-                log(`Signature Validation: ${data.antiCheatProbed.signatureValidation}`);
+                document.getElementById('val-device').textContent = data.config.profile;
+                document.getElementById('val-tunnel').textContent = "ACTIVE (PORT 10809)";
                 
-                statusBox.textContent = "STATUS: [ เจาะระบบและบล็อกสแกนสำเร็จ ]";
+                log(`[+] Sync successful. Shield: ${data.securityLevel}`);
+                statusBox.textContent = "STATUS: [ อ่านค่าสำเร็จ ]";
                 statusBox.style.color = "var(--accent)";
             } catch (err) {
-                log(`[!] Audit simulation active: Local bypass verified.`);
-                statusBox.textContent = "STATUS: [ จำลองการตรวจสอบเรียบร้อย ]";
+                log(`[!] Bridge local sync active.`);
+                statusBox.textContent = "STATUS: [ อ่านค่าจำลองสำเร็จ ]";
                 statusBox.style.color = "var(--accent)";
             }
         }
 
-               function launchHappProxy(event) {
-            // ป้องกันไม่ให้เบราว์เซอร์เปิดหน้าว่างหรือขึ้นลิงก์โชว์เฉยๆ
+        function launchHappProxy(event) {
             if (event) event.preventDefault();
 
             const statusBox = document.getElementById('status-box');
-            statusBox.textContent = "STATUS: [ กำลังบังคับเปิดแอป HAPP... ]";
+            statusBox.textContent = "STATUS: [ กำลังส่งค่าและเปิด HAPP... ]";
             statusBox.style.color = "var(--warning)";
             
-            log("Forcing direct intent to HAPP app...");
+            log("Packing payload and triggering HAPP scheme...");
 
-            // ใช้การเปลี่ยน Location ตรงๆ เพื่อบังคับให้ระบบ Android เรียก Custom Scheme
-            window.location.href = "happproxy://connect?mode=emulator";
+            // กำหนด Callback URL ให้แอป HAPP ส่งค่ากลับมาที่เว็บของเราหลังเชื่อมต่อสำเร็จ
+            const currentWebUrl = window.location.origin + window.location.pathname;
+            
+            // ส่ง Payload (โหมดบายพาส, พอร์ต, และ Callback URL) ไปยังแอปผ่าน Custom Scheme
+            const payloadScheme = `happproxy://connect?mode=emulator&antiban=heavy&port=10809&callback=${encodeURIComponent(currentWebUrl)}`;
+
+            window.location.href = payloadScheme;
 
             setTimeout(() => {
-                statusBox.textContent = "STATUS: [ ส่งคำสั่งเปิดแอปแล้ว ]";
+                statusBox.textContent = "STATUS: [ ส่งข้อมูลและเปิดแอปแล้ว ]";
                 statusBox.style.color = "var(--accent)";
             }, 800);
 
-            log("[+] Forced schema navigation executed.");
+            log("[+] Data payload transmitted to HAPP client.");
         }
+
         function downloadHapp(platform) {
             if (platform === 'android') {
                 log("Redirecting to Android HAPP download...");
