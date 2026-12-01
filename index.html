@@ -126,10 +126,10 @@
         
         <div class="btn-group">
             <button class="btn btn-secondary" onclick="runSecurityAudit()">1. เจาะระบบตรวจสอบ Anti-Cheat</button>
-            <button class="btn" onclick="launchHappProxy()">2. เปิดใช้งานผ่าน HAPP (เช็คแอป)</button>
+            <button class="btn" onclick="launchHappProxy()">2. เปิดใช้งานผ่าน HAPP</button>
         </div>
 
-        <p style="margin: 10px 0 4px; font-size: 10px; color: var(--muted);">ดาวน์โหลดแอปพลิเคชัน HAPP:</p>
+        <p style="margin: 10px 0 4px; font-size: 10px; color: var(--muted);">ดาวน์โหลดแอปพลิเคชัน HAPP (กรณีไม่มีในเครื่อง):</p>
         <div class="download-section">
             <button class="btn btn-download" onclick="downloadHapp('android')">📥 Download Android</button>
             <button class="btn btn-download" onclick="downloadHapp('ios')">🍏 Download iOS</button>
@@ -175,46 +175,37 @@
 
         function launchHappProxy() {
             const statusBox = document.getElementById('status-box');
-            statusBox.textContent = "STATUS: [ กำลังตรวจสอบแอป HAPP ในเครื่อง... ]";
+            statusBox.textContent = "STATUS: [ กำลังเรียกใช้งานแอป HAPP... ]";
             statusBox.style.color = "var(--warning)";
             
-            log("Checking for installed HAPP client...");
+            log("Launching HAPP client via Intent/Deep Link...");
 
-            // กำหนด Intent / Deep Link สำหรับเรียกแอป HAPP
-            const intentUri = "intent://connect?proxy=hap&mode=emulator&antiban=heavy#Intent;scheme=happproxy;package=com.happ.proxy;end;";
-            const customScheme = "happproxy://connect";
+            // ตรวจสอบแพลตฟอร์มเพื่อส่ง Intent ที่ถูกต้อง
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-            let appOpened = false;
-            const startTime = Date.now();
+            if (isAndroid) {
+                // Android Intent URI Scheme สำหรับเปิดแอป HAPP โดยตรง
+                window.location.href = "intent://connect?proxy=hap&mode=emulator&antiban=heavy#Intent;scheme=happproxy;package=com.happ.proxy;end;";
+            } else if (isIOS) {
+                // iOS Custom Scheme
+                window.location.href = "happproxy://connect?mode=emulator";
+            } else {
+                // Desktop fallback
+                window.location.href = "happproxy://connect";
+            }
 
-            // พยายามเปิดแอปผ่าน Custom Scheme / Intent
-            window.location.href = intentUri;
-
-            // ตรวจสอบว่าแอปเปิดทันไหม ถ้าผ่านไป 2 วินาทีแล้วหน้าจอยังไม่เปลี่ยน แสดงว่าไม่มีแอป
-            setTimeout(() => {
-                const elapsed = Date.now() - startTime;
-                // ถ้าแอปเปิดสำเร็จ เบราว์เซอร์จะถูกดึงหายไป (Page Hidden)
-                if (!document.hidden && elapsed < 2500) {
-                    statusBox.textContent = "STATUS: [ ไม่พบแอป HAPP ในเครื่อง! ]";
-                    statusBox.style.color = "var(--danger)";
-                    log("[!] Error: HAPP app not detected on this device.");
-                    alert("❌ ไม่พบแอปพลิเคชัน HAPP ในเครื่องของคุณ!\n\nกรุณากดปุ่มดาวน์โหลด HAPP ด้านล่างเพื่อติดตั้งก่อนใช้งาน");
-                } else {
-                    statusBox.textContent = "STATUS: [ เชื่อมต่อ HAPP สำเร็จ ]";
-                    statusBox.style.color = "var(--accent)";
-                    log("[+] HAPP Proxy launched successfully.");
-                }
-            }, 2000);
+            statusBox.textContent = "STATUS: [ ส่งคำสั่งเปิด HAPP เรียบร้อย ]";
+            statusBox.style.color = "var(--accent)";
+            log("[+] HAPP launch signal sent successfully.");
         }
 
         function downloadHapp(platform) {
             if (platform === 'android') {
                 log("Redirecting to Android HAPP download...");
-                // เปลี่ยนลิงก์ดาวน์โหลดจริงของ Android ตรงนี้
                 window.location.href = "https://example.com/happ-android.apk";
             } else if (platform === 'ios') {
                 log("Redirecting to iOS HAPP download / TestFlight...");
-                // เปลี่ยนลิงก์ดาวน์โหลดจริงของ iOS ตรงนี้
                 window.location.href = "https://example.com/happ-ios";
             }
         }
