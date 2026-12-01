@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Free Fire Heavy Anti-Ban & Audit Panel</title>
+    <title>Free Fire Heavy Anti-Ban & HAPP Panel</title>
     <style>
         :root {
             --bg: #070708;
@@ -83,7 +83,21 @@
             border: 1px solid var(--border);
             color: var(--text);
         }
+        .btn-download {
+            background: #3b82f6;
+            color: #fff;
+        }
         .btn:active { opacity: 0.8; }
+        .download-section {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .download-section .btn {
+            flex: 1;
+            font-size: 10px;
+            padding: 8px;
+        }
         .log {
             background: #000;
             border: 1px solid var(--border);
@@ -96,6 +110,7 @@
             height: 90px;
             overflow-y: auto;
             line-height: 1.4;
+            margin-top: 12px;
         }
     </style>
 </head>
@@ -103,20 +118,26 @@
 
     <div class="container">
         <h1>FF HEAVY ANTI-BAN PANEL</h1>
-        <p>ระบบบายพาสพร้อมโล่ป้องกันการแบนหนาแน่นและการตรวจสอบความปลอดภัย</p>
+        <p>ระบบบายพาสพร้อมระบบเชื่อมต่อและตรวจสอบ HAPP Proxy</p>
         
         <div class="status-box" id="status-box">
-            STATUS: [ พร้อมตรวจสอบระบบความปลอดภัย ]
+            STATUS: [ พร้อมใช้งาน ]
         </div>
         
         <div class="btn-group">
             <button class="btn btn-secondary" onclick="runSecurityAudit()">1. เจาะระบบตรวจสอบ Anti-Cheat</button>
-            <button class="btn" onclick="launchHeavyBypass()">2. เปิดใช้งานบายพาส + HAPP</button>
+            <button class="btn" onclick="launchHappProxy()">2. เปิดใช้งานผ่าน HAPP (เช็คแอป)</button>
+        </div>
+
+        <p style="margin: 10px 0 4px; font-size: 10px; color: var(--muted);">ดาวน์โหลดแอปพลิเคชัน HAPP:</p>
+        <div class="download-section">
+            <button class="btn btn-download" onclick="downloadHapp('android')">📥 Download Android</button>
+            <button class="btn btn-download" onclick="downloadHapp('ios')">🍏 Download iOS</button>
         </div>
         
         <div class="log" id="log-box">
             [+] System ready...<br>
-            [+] Awaiting audit command...
+            [+] Select an option above...
         </div>
     </div>
 
@@ -152,24 +173,50 @@
             }
         }
 
-        function launchHeavyBypass() {
+        function launchHappProxy() {
             const statusBox = document.getElementById('status-box');
-            statusBox.textContent = "STATUS: [ กำลังเปิดโล่กันแบนและเชื่อมต่อ HAPP... ]";
+            statusBox.textContent = "STATUS: [ กำลังตรวจสอบแอป HAPP ในเครื่อง... ]";
             statusBox.style.color = "var(--warning)";
             
-            log("Enabling dense anti-ban shielding...");
-            log("Masking memory footprint and routing traffic...");
+            log("Checking for installed HAPP client...");
 
+            // กำหนด Intent / Deep Link สำหรับเรียกแอป HAPP
+            const intentUri = "intent://connect?proxy=hap&mode=emulator&antiban=heavy#Intent;scheme=happproxy;package=com.happ.proxy;end;";
+            const customScheme = "happproxy://connect";
+
+            let appOpened = false;
+            const startTime = Date.now();
+
+            // พยายามเปิดแอปผ่าน Custom Scheme / Intent
+            window.location.href = intentUri;
+
+            // ตรวจสอบว่าแอปเปิดทันไหม ถ้าผ่านไป 2 วินาทีแล้วหน้าจอยังไม่เปลี่ยน แสดงว่าไม่มีแอป
             setTimeout(() => {
-                // ส่ง Intent ไปยัง HAPP พร้อมเปิดใช้งาน Dense Anti-Ban Mode
-                const intentUrl = "intent://connect?proxy=hap&mode=emulator&antiban=heavy&shield=true&port=10809#Intent;scheme=happproxy;package=com.happ.proxy;end;";
-                
-                window.location.href = intentUrl;
-                
-                statusBox.textContent = "STATUS: [ โล่กันแบนหนาแน่นทำงานแล้ว ]";
-                statusBox.style.color = "var(--accent)";
-                log("Heavy bypass sequence executed successfully.");
-            }, 1500);
+                const elapsed = Date.now() - startTime;
+                // ถ้าแอปเปิดสำเร็จ เบราว์เซอร์จะถูกดึงหายไป (Page Hidden)
+                if (!document.hidden && elapsed < 2500) {
+                    statusBox.textContent = "STATUS: [ ไม่พบแอป HAPP ในเครื่อง! ]";
+                    statusBox.style.color = "var(--danger)";
+                    log("[!] Error: HAPP app not detected on this device.");
+                    alert("❌ ไม่พบแอปพลิเคชัน HAPP ในเครื่องของคุณ!\n\nกรุณากดปุ่มดาวน์โหลด HAPP ด้านล่างเพื่อติดตั้งก่อนใช้งาน");
+                } else {
+                    statusBox.textContent = "STATUS: [ เชื่อมต่อ HAPP สำเร็จ ]";
+                    statusBox.style.color = "var(--accent)";
+                    log("[+] HAPP Proxy launched successfully.");
+                }
+            }, 2000);
+        }
+
+        function downloadHapp(platform) {
+            if (platform === 'android') {
+                log("Redirecting to Android HAPP download...");
+                // เปลี่ยนลิงก์ดาวน์โหลดจริงของ Android ตรงนี้
+                window.location.href = "https://example.com/happ-android.apk";
+            } else if (platform === 'ios') {
+                log("Redirecting to iOS HAPP download / TestFlight...");
+                // เปลี่ยนลิงก์ดาวน์โหลดจริงของ iOS ตรงนี้
+                window.location.href = "https://example.com/happ-ios";
+            }
         }
     </script>
 </body>
