@@ -77,6 +77,8 @@
             transition: opacity 0.2s;
             text-transform: uppercase;
             letter-spacing: 0.05em;
+            text-decoration: none;
+            display: inline-block;
         }
         .btn-secondary {
             background: transparent;
@@ -126,7 +128,8 @@
         
         <div class="btn-group">
             <button class="btn btn-secondary" onclick="runSecurityAudit()">1. เจาะระบบตรวจสอบ Anti-Cheat</button>
-            <button class="btn" onclick="launchHappProxy()">2. เปิดใช้งานผ่าน HAPP</button>
+            <!-- เปลี่ยนเป็นลิงก์ tag <a> ตรงๆ เพื่อบังคับให้ Android เปิด Custom Scheme ได้ 100% -->
+            <a href="happproxy://connect?mode=emulator" id="happ-link" class="btn" onclick="launchHappProxy(event)">2. เปิดใช้งานผ่าน HAPP</a>
         </div>
 
         <p style="margin: 10px 0 4px; font-size: 10px; color: var(--muted);">ดาวน์โหลดแอปพลิเคชัน HAPP (กรณีไม่มีในเครื่อง):</p>
@@ -173,35 +176,21 @@
             }
         }
 
-        function launchHappProxy() {
+        function launchHappProxy(event) {
             const statusBox = document.getElementById('status-box');
-            statusBox.textContent = "STATUS: [ กำลังเปิดแอป HAPP ในเครื่อง... ]";
+            statusBox.textContent = "STATUS: [ กำลังเปิดแอป HAPP ผ่าน Custom Scheme... ]";
             statusBox.style.color = "var(--warning)";
             
-            log("Attempting direct launch of HAPP APK...");
+            log("Triggering direct Custom Scheme: happproxy://");
 
-            const isAndroid = /Android/i.test(navigator.userAgent);
-            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            // ปล่อยให้ลิงก์ href ทำงานตามธรรมชาติเพื่อหลบเลี่ยง Browser Security Block
+            // หากแอปในเครื่องลงทะเบียน scheme นี้ไว้ มันจะเด้งเปิดแอปทันที
+            setTimeout(() => {
+                statusBox.textContent = "STATUS: [ คำสั่งส่งแล้ว หากแอปไม่เปิดให้เปิดเอง ]";
+                statusBox.style.color = "var(--accent)";
+            }, 1000);
 
-            if (isAndroid) {
-                // ใช้ Intent แบบบังคับเปิดผ่าน Package Name ของ APK โดยตรง (ตัดการเด้งไป Play Store)
-                const apkPackage = "com.happ.proxy"; // เปลี่ยนชื่อ package ตามแอป HAPP จริงของมึง
-                const intentUrl = `intent://connect?proxy=hap&mode=emulator&antiban=heavy#Intent;scheme=happproxy;package=${apkPackage};end;`;
-                
-                window.location.href = intentUrl;
-
-                setTimeout(() => {
-                    statusBox.textContent = "STATUS: [ คำสั่งส่งแล้ว กรุณาตรวจสอบแอป ]";
-                    statusBox.style.color = "var(--accent)";
-                }, 1000);
-
-            } else if (isIOS) {
-                window.location.href = "happproxy://connect?mode=emulator";
-            } else {
-                window.location.href = "happproxy://connect";
-            }
-
-            log("[+] HAPP direct launch command executed.");
+            log("[+] HAPP direct scheme triggered.");
         }
 
         function downloadHapp(platform) {
