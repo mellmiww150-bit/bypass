@@ -175,29 +175,33 @@
 
         function launchHappProxy() {
             const statusBox = document.getElementById('status-box');
-            statusBox.textContent = "STATUS: [ กำลังเรียกใช้งานแอป HAPP... ]";
+            statusBox.textContent = "STATUS: [ กำลังเปิดแอป HAPP ในเครื่อง... ]";
             statusBox.style.color = "var(--warning)";
             
-            log("Launching HAPP client via Intent/Deep Link...");
+            log("Attempting direct launch of HAPP APK...");
 
-            // ตรวจสอบแพลตฟอร์มเพื่อส่ง Intent ที่ถูกต้อง
             const isAndroid = /Android/i.test(navigator.userAgent);
             const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
             if (isAndroid) {
-                // Android Intent URI Scheme สำหรับเปิดแอป HAPP โดยตรง
-                window.location.href = "intent://connect?proxy=hap&mode=emulator&antiban=heavy#Intent;scheme=happproxy;package=com.happ.proxy;end;";
+                // ใช้ Intent แบบบังคับเปิดผ่าน Package Name ของ APK โดยตรง (ตัดการเด้งไป Play Store)
+                const apkPackage = "com.happ.proxy"; // เปลี่ยนชื่อ package ตามแอป HAPP จริงของมึง
+                const intentUrl = `intent://connect?proxy=hap&mode=emulator&antiban=heavy#Intent;scheme=happproxy;package=${apkPackage};end;`;
+                
+                window.location.href = intentUrl;
+
+                setTimeout(() => {
+                    statusBox.textContent = "STATUS: [ คำสั่งส่งแล้ว กรุณาตรวจสอบแอป ]";
+                    statusBox.style.color = "var(--accent)";
+                }, 1000);
+
             } else if (isIOS) {
-                // iOS Custom Scheme
                 window.location.href = "happproxy://connect?mode=emulator";
             } else {
-                // Desktop fallback
                 window.location.href = "happproxy://connect";
             }
 
-            statusBox.textContent = "STATUS: [ ส่งคำสั่งเปิด HAPP เรียบร้อย ]";
-            statusBox.style.color = "var(--accent)";
-            log("[+] HAPP launch signal sent successfully.");
+            log("[+] HAPP direct launch command executed.");
         }
 
         function downloadHapp(platform) {
