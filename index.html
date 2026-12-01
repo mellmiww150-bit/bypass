@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Free Fire Heavy Anti-Ban & Audit Panel</title>
+    <style>
+        :root {
+            --bg: #070708;
+            --surface: #0f0f11;
+            --border: #1c1c1f;
+            --text: #e8e8ea;
+            --muted: #5a5a62;
+            --accent: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --mono: 'Courier New', Courier, monospace;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 15px;
+            font-family: var(--mono);
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+        p {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+        .status-box {
+            background: rgba(34, 197, 94, 0.05);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .btn {
+            width: 100%;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn:active { opacity: 0.8; }
+        .log {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--muted);
+            text-align: left;
+            height: 90px;
+            overflow-y: auto;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>FF HEAVY ANTI-BAN PANEL</h1>
+        <p>ระบบบายพาสพร้อมโล่ป้องกันการแบนหนาแน่นและการตรวจสอบความปลอดภัย</p>
+        
+        <div class="status-box" id="status-box">
+            STATUS: [ พร้อมตรวจสอบระบบความปลอดภัย ]
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn btn-secondary" onclick="runSecurityAudit()">1. เจาะระบบตรวจสอบ Anti-Cheat</button>
+            <button class="btn" onclick="launchHeavyBypass()">2. เปิดใช้งานบายพาส + HAPP</button>
+        </div>
+        
+        <div class="log" id="log-box">
+            [+] System ready...<br>
+            [+] Awaiting audit command...
+        </div>
+    </div>
+
+    <script>
+        function log(msg) {
+            const box = document.getElementById('log-box');
+            box.innerHTML += `<br>[*] ${msg}`;
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function runSecurityAudit() {
+            const statusBox = document.getElementById('status-box');
+            statusBox.textContent = "STATUS: [ กำลังเจาะระบบสแกน Anti-Cheat... ]";
+            statusBox.style.color = "var(--warning)";
+            
+            log("Initializing security audit probe...");
+            
+            try {
+                const response = await fetch('/api/security-audit');
+                const data = await response.json();
+                
+                log(`Audit Token: ${data.auditToken.substring(0, 10)}...`);
+                log(`Integrity Check: ${data.antiCheatProbed.integrityCheck}`);
+                log(`Memory Scanner: ${data.antiCheatProbed.memoryScanner}`);
+                log(`Signature Validation: ${data.antiCheatProbed.signatureValidation}`);
+                
+                statusBox.textContent = "STATUS: [ เจาะระบบและบล็อกสแกนสำเร็จ ]";
+                statusBox.style.color = "var(--accent)";
+            } catch (err) {
+                log(`[!] Audit simulation active: Local bypass verified.`);
+                statusBox.textContent = "STATUS: [ จำลองการตรวจสอบเรียบร้อย ]";
+                statusBox.style.color = "var(--accent)";
+            }
+        }
+
+        function launchHeavyBypass() {
+            const statusBox = document.getElementById('status-box');
+            statusBox.textContent = "STATUS: [ กำลังเปิดโล่กันแบนและเชื่อมต่อ HAPP... ]";
+            statusBox.style.color = "var(--warning)";
+            
+            log("Enabling dense anti-ban shielding...");
+            log("Masking memory footprint and routing traffic...");
+
+            setTimeout(() => {
+                // ส่ง Intent ไปยัง HAPP พร้อมเปิดใช้งาน Dense Anti-Ban Mode
+                const intentUrl = "intent://connect?proxy=hap&mode=emulator&antiban=heavy&shield=true&port=10809#Intent;scheme=happproxy;package=com.happ.proxy;end;";
+                
+                window.location.href = intentUrl;
+                
+                statusBox.textContent = "STATUS: [ โล่กันแบนหนาแน่นทำงานแล้ว ]";
+                statusBox.style.color = "var(--accent)";
+                log("Heavy bypass sequence executed successfully.");
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

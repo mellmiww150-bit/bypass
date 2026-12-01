@@ -1,0 +1,13 @@
+{
+  "name": "ff-bypass-proxy",
+  "version": "1.0.0",
+  "description": "Free Fire Bypass & Anti-Ban Cloud Proxy",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
